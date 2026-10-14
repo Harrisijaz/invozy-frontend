@@ -64,9 +64,13 @@ function clearUserAuthCookie() {
   document.cookie = `${USER_AUTH_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
 }
 
-export function storeUserSession(accessToken: string, refreshToken: string, user: UserInfo) {
+export function storeUserSession(accessToken: string, refreshToken: string | null | undefined, user: UserInfo) {
   localStorage.setItem(USER_ACCESS_TOKEN_KEY, accessToken);
-  localStorage.setItem(USER_REFRESH_TOKEN_KEY, refreshToken);
+  if (refreshToken) {
+    localStorage.setItem(USER_REFRESH_TOKEN_KEY, refreshToken);
+  } else {
+    localStorage.removeItem(USER_REFRESH_TOKEN_KEY);
+  }
   localStorage.setItem(USER_INFO_KEY, JSON.stringify(user));
   setUserAuthCookie(accessToken);
 }

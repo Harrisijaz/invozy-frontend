@@ -20,12 +20,16 @@ export const authService = {
   },
   async login(payload: { email: string; password: string }) {
     const response = await customerApi.post<LoginResponse>("/auth/login", payload);
-    storeUserSession(response.data.accessToken, response.data.refreshToken, response.data.userInfo);
+    const user = response.data.user ?? response.data.userInfo;
+    if (!user) throw new Error("Login response did not include user context.");
+    storeUserSession(response.data.accessToken, response.data.refreshToken, user);
     return response.data;
   },
   async refresh(refreshToken: string) {
     const response = await customerApi.post<RefreshResponse>("/auth/refresh", { refreshToken });
-    storeUserSession(response.data.accessToken, response.data.refreshToken, response.data.userInfo);
+    const user = response.data.user ?? response.data.userInfo;
+    if (!user) throw new Error("Refresh response did not include user context.");
+    storeUserSession(response.data.accessToken, response.data.refreshToken, user);
     return response.data;
   },
   async forgotPassword(email: string) {

@@ -25,7 +25,7 @@ export default function IncomePage() {
   });
 
   return (
-    <div className="grid gap-6">
+    <div className="grid gap-4">
       <PageHeader title="Income" description="Income, expenses, and savings are calculated by the backend finance summary API." />
       {subscription.isLoading ? <Card>Checking subscription...</Card> : null}
       {!subscription.isLoading && !subscriptionActive ? (
@@ -37,10 +37,10 @@ export default function IncomePage() {
       {summary.isError ? <Card>Unable to load income summary from the gateway.</Card> : null}
       {subscriptionActive && summary.data ? (
         <>
-          <div className="grid gap-4 md:grid-cols-3">
-            <Card><p className="text-sm text-muted-foreground">Total Income</p><p className="mt-2 text-2xl font-semibold">{formatCurrency(centsToAmount(summary.data.incomeCents))}</p></Card>
-            <Card><p className="text-sm text-muted-foreground">Expenses</p><p className="mt-2 text-2xl font-semibold">{formatCurrency(centsToAmount(summary.data.expensesCents))}</p></Card>
-            <Card><p className="text-sm text-muted-foreground">Savings</p><p className="mt-2 text-2xl font-semibold">{formatCurrency(centsToAmount(summary.data.savingsCents))}</p></Card>
+          <div className="grid gap-3 md:grid-cols-3">
+            <Card className="p-4"><p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Total Income</p><p className="mt-2 text-xl font-semibold">{formatCurrency(centsToAmount(summary.data.incomeCents))}</p></Card>
+            <Card className="p-4"><p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Expenses</p><p className="mt-2 text-xl font-semibold">{formatCurrency(centsToAmount(summary.data.expensesCents))}</p></Card>
+            <Card className="p-4"><p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Savings</p><p className="mt-2 text-xl font-semibold">{formatCurrency(centsToAmount(summary.data.savingsCents))}</p></Card>
           </div>
           <FinancialSummaryChart summary={summary.data} title="Income Overview" />
         </>

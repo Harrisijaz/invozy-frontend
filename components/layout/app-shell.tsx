@@ -8,19 +8,22 @@ import { TopNavbar } from "@/components/layout/top-navbar";
 import { getStoredUserInfo, getUserToken } from "@/lib/auth";
 import { userInfoToProfile } from "@/src/lib/customer/normalize";
 import { useSubscription } from "@/src/hooks/customer/useSubscription";
+import { useHydrated } from "@/src/hooks/useHydrated";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
+  const mounted = useHydrated();
   const router = useRouter();
   const pathname = usePathname();
   const subscription = useSubscription();
   const user = useMemo(() => userInfoToProfile(getStoredUserInfo(), subscription.data?.subscription), [subscription.data?.subscription]);
 
   useEffect(() => {
+    if (!mounted) return;
     if (!getUserToken()) {
       router.replace(`/login?next=${encodeURIComponent(pathname)}`);
     }
-  }, [pathname, router]);
+  }, [mounted, pathname, router]);
 
   useEffect(() => {
     const handleExpired = () => router.replace(`/login?next=${encodeURIComponent(pathname)}`);
@@ -28,7 +31,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("invorights-user-session-expired", handleExpired);
   }, [pathname, router]);
 
-  if (!getUserToken()) {
+  if (!mounted || !getUserToken()) {
     return <main className="grid min-h-screen place-items-center bg-background text-sm text-muted-foreground">Redirecting to login...</main>;
   }
 

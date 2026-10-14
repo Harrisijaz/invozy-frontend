@@ -13,11 +13,13 @@ export type UserProfile = {
 
 export type UserInfo = {
   userId: string;
-  name: string;
+  name?: string;
   email: string;
   role: "USER" | "ADMIN" | "SUPER_ADMIN" | string;
-  status: string;
-  emailVerified: boolean;
+  workspaceId?: string;
+  workspaceRole?: "OWNER" | "MEMBER" | string;
+  status?: string;
+  emailVerified?: boolean;
 };
 
 export type Usage = {
@@ -104,16 +106,18 @@ export type AuthMessageResponse = {
 export type LoginResponse = {
   message: string;
   accessToken: string;
-  refreshToken: string;
+  refreshToken: string | null;
   emailVerified: boolean;
-  userInfo: UserInfo;
+  user: UserInfo;
+  userInfo?: UserInfo;
 };
 
 export type RefreshResponse = {
   message: string;
   accessToken: string;
-  refreshToken: string;
-  userInfo: UserInfo;
+  refreshToken: string | null;
+  user?: UserInfo;
+  userInfo?: UserInfo;
 };
 
 export type VerifyEmailRequest = {
@@ -262,4 +266,48 @@ export type SettingsResponse = {
   defaultTaxRate: number;
   businessName: string;
   logoUrl: string;
+};
+
+export type PermissionKey =
+  | "invoices.view"
+  | "invoices.manage"
+  | "quotations.view"
+  | "quotations.manage"
+  | "expenses.view"
+  | "expenses.manage"
+  | "income_dashboard.view"
+  | "settings.manage";
+
+export type TeamInvite = {
+  id: number;
+  email: string;
+  permissions: PermissionKey[];
+  status: "PENDING" | "ACCEPTED" | string;
+  createdAt: string;
+  expiresAt: string;
+  inviteLink: string | null;
+};
+
+export type TeamInvitePreview = {
+  email: string;
+  expiresAt: string;
+  status: "PENDING" | string;
+};
+
+export type TeamMember = {
+  userId: string;
+  name: string;
+  email: string;
+  permissions: PermissionKey[];
+  joinedAt: string;
+};
+
+export type TeamInviteRequest = {
+  email: string;
+  permissions?: PermissionKey[];
+};
+
+export type AcceptTeamInviteRequest = {
+  fullName: string;
+  password: string;
 };

@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { usePathname } from "next/navigation";
-import { BarChart3, CreditCard, FileText, LayoutDashboard, LogOut, ReceiptText, Settings, Sparkles, TrendingUp, Wallet } from "lucide-react";
+import { BarChart3, CreditCard, FileText, LayoutDashboard, LogOut, ReceiptText, Settings, Sparkles, TrendingUp, UserCog, Wallet } from "lucide-react";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { Button } from "@/components/ui/button";
 import { PlanBadge } from "@/components/shared/status-badge";
 import { cn } from "@/lib/utils";
+import { getStoredUserInfo } from "@/lib/auth";
 import { isPaidPlan } from "@/src/lib/customer/plans";
 import { authService } from "@/src/services/customer/auth.service";
 import type { PlanCode } from "@/src/types/customer";
@@ -19,6 +20,7 @@ const navItems = [
   { label: "Expenses", href: "/app/expenses", icon: Wallet },
   { label: "Income", href: "/app/income", icon: TrendingUp },
   { label: "Financial Reports", href: "/app/financial-reports", icon: BarChart3 },
+  { label: "Team", href: "/app/team", icon: UserCog, ownerOnly: true },
   { label: "Subscription", href: "/app/subscription", icon: CreditCard },
   { label: "Settings", href: "/app/settings", icon: Settings },
 ] as const;
@@ -38,6 +40,7 @@ function isActive(pathname: string, href: string) {
 export function Sidebar({ plan, onNavigate }: { plan: PlanCode; onNavigate?: () => void }) {
   const pathname = usePathname();
   const router = useRouter();
+  const user = getStoredUserInfo();
   const logout = async () => {
     await authService.logout();
     router.replace("/login");
@@ -48,7 +51,7 @@ export function Sidebar({ plan, onNavigate }: { plan: PlanCode; onNavigate?: () 
         <BrandLogo href="/app/dashboard" />
       </div>
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-        {navItems.map((item) => {
+        {navItems.filter((item) => !("ownerOnly" in item) || user?.workspaceRole === "OWNER").map((item) => {
           const active = isActive(pathname, item.href);
           return (
             <Link

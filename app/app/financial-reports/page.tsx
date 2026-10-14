@@ -25,7 +25,7 @@ export default function FinancialReportsPage() {
   });
 
   return (
-    <div className="grid gap-6">
+    <div className="grid gap-4">
       <PageHeader title="Financial Reports" description="Income, expenses, and savings are loaded from GET /finance/summary." />
       {subscription.isLoading ? <Card>Checking subscription...</Card> : null}
       {!subscription.isLoading && !subscriptionActive ? (
@@ -37,11 +37,11 @@ export default function FinancialReportsPage() {
       {summary.isError ? <Card>Unable to load finance summary from the gateway.</Card> : null}
       {subscriptionActive && summary.data ? (
         <>
-          <div className="grid gap-4 md:grid-cols-3">
-            <Card><p className="text-sm text-muted-foreground">Income</p><p className="mt-2 text-2xl font-semibold">{formatCurrency(centsToAmount(summary.data.incomeCents))}</p></Card>
-            <Card><p className="text-sm text-muted-foreground">Expenses</p><p className="mt-2 text-2xl font-semibold">{formatCurrency(centsToAmount(summary.data.expensesCents))}</p></Card>
-            <Card><p className="text-sm text-muted-foreground">Savings</p><p className="mt-2 text-2xl font-semibold">{formatCurrency(centsToAmount(summary.data.savingsCents))}</p></Card>
-            <Card className="md:col-span-3"><p className="text-sm text-muted-foreground">Period</p><p className="mt-2 font-medium">{formatDate(summary.data.fromDate)} - {formatDate(summary.data.toDate)}</p></Card>
+          <div className="grid gap-3 md:grid-cols-4">
+            <Card className="p-4"><p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Income</p><p className="mt-2 text-xl font-semibold">{formatCurrency(centsToAmount(summary.data.incomeCents))}</p></Card>
+            <Card className="p-4"><p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Expenses</p><p className="mt-2 text-xl font-semibold">{formatCurrency(centsToAmount(summary.data.expensesCents))}</p></Card>
+            <Card className="p-4"><p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Savings</p><p className="mt-2 text-xl font-semibold">{formatCurrency(centsToAmount(summary.data.savingsCents))}</p></Card>
+            <Card className="p-4"><p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Period</p><p className="mt-2 text-sm font-medium">{formatDate(summary.data.fromDate)} - {formatDate(summary.data.toDate)}</p></Card>
           </div>
           <FinancialSummaryChart summary={summary.data} />
           <FinancialBreakdownChart summary={summary.data} />
