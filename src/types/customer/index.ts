@@ -278,6 +278,13 @@ export type PermissionKey =
   | "income_dashboard.view"
   | "settings.manage";
 
+export type WorkspaceRole = "OWNER" | "MEMBER" | string;
+
+export type TeamPermissionsMeResponse = {
+  workspaceRole: WorkspaceRole;
+  permissions: PermissionKey[];
+};
+
 export type TeamInvite = {
   id: number;
   email: string;

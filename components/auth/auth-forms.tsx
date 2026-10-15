@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { Eye, EyeOff, LockKeyhole, Mail, UserRound, type LucideIcon } from "lucide-react";
+import { useState, type InputHTMLAttributes, type ReactElement } from "react";
+import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useToast } from "@/components/common/toast";
 import { Button } from "@/components/ui/button";
@@ -45,6 +46,7 @@ export function LoginForm() {
   const searchParams = useSearchParams();
   const toast = useToast();
   const [unverifiedEmail, setUnverifiedEmail] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const form = useForm<z.infer<typeof loginSchema>>({ resolver: zodResolver(loginSchema), defaultValues: { email: "", password: "" } });
   const submitLogin = form.handleSubmit(async (values) => {
     try {
@@ -68,11 +70,17 @@ export function LoginForm() {
   }
   return (
     <form className="grid gap-4" onSubmit={submitLogin}>
-      <Field label="Email" error={form.formState.errors.email?.message}><Input type="email" autoComplete="email" {...form.register("email")} /></Field>
-      <Field label="Password" error={form.formState.errors.password?.message}><Input type="password" autoComplete="current-password" {...form.register("password")} /></Field>
-      <div className="flex items-center justify-between gap-3 text-sm"><label className="flex items-center gap-2 text-muted-foreground"><input type="checkbox" className="h-4 w-4 rounded border-border" />Remember me</label><Link href="/forgot-password" className="font-medium text-primary">Forgot password?</Link></div>
-      <Button type="submit" className="w-full" isLoading={form.formState.isSubmitting}>Log in</Button>
-      <p className="text-center text-sm text-muted-foreground">No account? <Link href="/signup" className="font-medium text-primary">Create one</Link></p>
+      <Field label="Email" error={form.formState.errors.email?.message}>
+        <IconInput icon={Mail}><Input type="email" autoComplete="email" placeholder="Enter your email address" {...form.register("email")} /></IconInput>
+      </Field>
+      <Field label="Password" error={form.formState.errors.password?.message}>
+        <PasswordInput show={showPassword} onToggle={() => setShowPassword((value) => !value)}>
+          <Input type={showPassword ? "text" : "password"} autoComplete="current-password" placeholder="Enter your password" {...form.register("password")} />
+        </PasswordInput>
+      </Field>
+      <div className="flex items-center justify-between gap-3 text-sm"><label className="flex items-center gap-2 text-muted-foreground"><input type="checkbox" className="h-4 w-4 rounded border-border accent-primary" />Remember me</label><Link href="/forgot-password" className="font-medium text-primary">Forgot password?</Link></div>
+      <Button type="submit" className="min-h-12 w-full rounded-[10px] bg-primary text-base hover:bg-[#115E59]" isLoading={form.formState.isSubmitting}>Log in</Button>
+      <p className="text-center text-base text-muted-foreground">New to InvoRights? <Link href="/signup" className="font-medium text-primary">Create an account</Link></p>
     </form>
   );
 }
@@ -80,9 +88,9 @@ export function LoginForm() {
 export function SignupForm() {
   const router = useRouter();
   const toast = useToast();
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const form = useForm<z.infer<typeof signupSchema>>({ resolver: zodResolver(signupSchema), defaultValues: { name: "", email: "", password: "", confirmPassword: "", termsAccepted: false } });
-  const passwordValue = useWatch({ control: form.control, name: "password" }) ?? "";
-  const score = [passwordValue.length >= 8, /[A-Z]/.test(passwordValue), /[a-z]/.test(passwordValue), /[0-9]/.test(passwordValue), /[^A-Za-z0-9]/.test(passwordValue)].filter(Boolean).length;
   const submit = form.handleSubmit(async ({ name, email, password, termsAccepted }) => {
     try {
       const response = await authService.signup({ fullName: name.trim(), email: email.trim(), password, termsAccepted });
@@ -96,15 +104,27 @@ export function SignupForm() {
   });
   return (
     <form className="grid gap-4" onSubmit={submit}>
-      <Field label="Full Name" error={form.formState.errors.name?.message}><Input autoComplete="name" {...form.register("name")} /></Field>
-      <Field label="Email" error={form.formState.errors.email?.message}><Input type="email" autoComplete="email" {...form.register("email")} /></Field>
-      <Field label="Password" error={form.formState.errors.password?.message}><Input type="password" autoComplete="new-password" {...form.register("password")} /></Field>
-      <div className="grid grid-cols-5 gap-2" aria-label="Password strength">{[0, 1, 2, 3, 4].map((index) => <span key={index} className={`h-1.5 rounded-full ${index < score ? "bg-primary" : "bg-muted"}`} />)}</div>
-      <Field label="Confirm Password" error={form.formState.errors.confirmPassword?.message}><Input type="password" autoComplete="new-password" {...form.register("confirmPassword")} /></Field>
-      <label className="flex items-start gap-2 text-sm text-muted-foreground"><input type="checkbox" className="mt-0.5 h-4 w-4 rounded border-border" {...form.register("termsAccepted")} />I accept the terms and conditions.</label>
+      <Field label="Full Name" error={form.formState.errors.name?.message}>
+        <IconInput icon={UserRound}><Input autoComplete="name" placeholder="Enter your full name" {...form.register("name")} /></IconInput>
+      </Field>
+      <Field label="Email" error={form.formState.errors.email?.message}>
+        <IconInput icon={Mail}><Input type="email" autoComplete="email" placeholder="Enter your email address" {...form.register("email")} /></IconInput>
+      </Field>
+      <Field label="Password" error={form.formState.errors.password?.message}>
+        <PasswordInput show={showPassword} onToggle={() => setShowPassword((value) => !value)}>
+          <Input type={showPassword ? "text" : "password"} autoComplete="new-password" placeholder="Create a password" {...form.register("password")} />
+        </PasswordInput>
+      </Field>
+      <p className="-mt-3 text-sm text-muted-foreground">Use at least 8 characters with uppercase, lowercase, a number, and a special character.</p>
+      <Field label="Confirm Password" error={form.formState.errors.confirmPassword?.message}>
+        <PasswordInput show={showConfirmPassword} onToggle={() => setShowConfirmPassword((value) => !value)}>
+          <Input type={showConfirmPassword ? "text" : "password"} autoComplete="new-password" placeholder="Confirm your password" {...form.register("confirmPassword")} />
+        </PasswordInput>
+      </Field>
+      <label className="flex items-start gap-2 text-sm text-muted-foreground"><input type="checkbox" className="mt-0.5 h-4 w-4 rounded border-border accent-primary" {...form.register("termsAccepted")} />I agree to the <Link href="/pricing" className="font-medium text-primary">Terms</Link> and <Link href="/contact" className="font-medium text-primary">Privacy Policy</Link>.</label>
       {form.formState.errors.termsAccepted?.message ? <p className="text-sm text-error">{form.formState.errors.termsAccepted.message}</p> : null}
-      <Button type="submit" className="w-full" isLoading={form.formState.isSubmitting}>Create Account</Button>
-      <p className="text-center text-sm text-muted-foreground">Already have an account? <Link href="/login" className="font-medium text-primary">Log in</Link></p>
+      <Button type="submit" className="min-h-12 w-full rounded-[10px] bg-primary text-base hover:bg-[#115E59]" isLoading={form.formState.isSubmitting}>Create Account</Button>
+      <p className="text-center text-base text-muted-foreground">Already have an account? <Link href="/login" className="font-medium text-primary">Log in</Link></p>
     </form>
   );
 }
@@ -192,5 +212,36 @@ function VerifyEmailInlineForm({ email }: { email: string }) {
       <Button type="button" onClick={verify} isLoading={loading} className="w-full">Verify Email</Button>
       <Button type="button" variant="secondary" onClick={resend} isLoading={loading} className="w-full">Resend Code</Button>
     </div>
+  );
+}
+
+function IconInput({ icon: Icon, children }: { icon: LucideIcon; children: ReactElement<InputHTMLAttributes<HTMLInputElement>> }) {
+  return (
+    <div className="relative">
+      <Icon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+      {cloneInput(children, "pl-10")}
+    </div>
+  );
+}
+
+function PasswordInput({ show, onToggle, children }: { show: boolean; onToggle: () => void; children: ReactElement<InputHTMLAttributes<HTMLInputElement>> }) {
+  const Icon = show ? EyeOff : Eye;
+  return (
+    <div className="relative">
+      <LockKeyhole className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+      {cloneInput(children, "pl-10 pr-10")}
+      <button type="button" onClick={onToggle} className="absolute right-3 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground" aria-label={show ? "Hide password" : "Show password"}>
+        <Icon className="h-4 w-4" />
+      </button>
+    </div>
+  );
+}
+
+function cloneInput(element: ReactElement<InputHTMLAttributes<HTMLInputElement>>, className: string) {
+  return (
+    <Input
+      {...element.props}
+      className={[className, element.props.className].filter(Boolean).join(" ")}
+    />
   );
 }

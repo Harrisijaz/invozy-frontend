@@ -2,18 +2,18 @@
 
 :root {
   color-scheme: light;
-  --background: #f7f8fa;
-  --foreground: #111827;
+  --background: #f8fafc;
+  --foreground: #0f172a;
   --card: #ffffff;
-  --card-foreground: #111827;
+  --card-foreground: #0f172a;
   --muted: #f1f5f9;
   --muted-foreground: #64748b;
-  --border: #e2e8f0;
-  --input: #dbe3ec;
-  --primary: #007a78;
+  --border: #cbd5e1;
+  --input: #cbd5e1;
+  --primary: #0f766e;
   --primary-foreground: #ffffff;
   --accent: #f15a4a;
-  --success: #0f9f6e;
+  --success: #065f46;
   --warning: #b7791f;
   --error: #dc2626;
   --info: #2563eb;
@@ -36,8 +36,8 @@
   --color-warning: var(--warning);
   --color-error: var(--error);
   --color-info: var(--info);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter);
+  --font-mono: var(--font-inter);
 }
 
 .dark {
@@ -71,7 +71,7 @@ html {
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font-family: var(--font-inter), Arial, Helvetica, sans-serif;
   overflow-x: hidden;
 }
 

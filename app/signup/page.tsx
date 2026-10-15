@@ -12,5 +12,5 @@ export const metadata: Metadata = {
 };
 
 export default function SignupPage() {
-  return <AuthCard title="Create your account" description="Start with invoices, quotations, tax support, PDFs, and expense tracking."><SignupForm /></AuthCard>;
+  return <AuthCard mode="signup" title="Create your account" description="Set up your InvoRights workspace."><SignupForm /></AuthCard>;
 }

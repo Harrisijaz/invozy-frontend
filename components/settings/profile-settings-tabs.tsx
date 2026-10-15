@@ -14,8 +14,10 @@ import { clearUserSession } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { getCustomerApiErrorMessage } from "@/src/lib/customer/api";
 import { formatDate } from "@/src/lib/customer/formatters";
+import { isOwnerPermissionState } from "@/src/lib/customer/permissions";
 import { isPaidPlan } from "@/src/lib/customer/plans";
 import { useProfile, useRemoveProfilePicture, useUpdateDisplayName, useUploadProfilePicture } from "@/src/hooks/customer/useProfile";
+import { useWorkspacePermissions } from "@/src/hooks/customer/usePermissions";
 import { useChangePassword, useSettings, useUpdateSettings } from "@/src/hooks/customer/useSettings";
 import { useCancelSubscription, useCreateCheckout, useSubscription } from "@/src/hooks/customer/useSubscription";
 import { validateProfilePicture } from "@/src/services/customer/profile.service";
@@ -33,12 +35,14 @@ const displayNamePattern = /^[A-Za-z\s'-]{1,100}$/;
 
 export function ProfileSettingsTabs() {
   const [activeTab, setActiveTab] = useState<Tab>("profile");
+  const permissions = useWorkspacePermissions();
+  const visibleTabs = isOwnerPermissionState(permissions.data) ? tabs : tabs.filter((tab) => tab.id !== "billing");
 
   return (
     <div className="grid gap-6">
       <PageHeader title="Profile & Settings" description="Manage account identity, security, business defaults, and billing." />
       <div className="flex gap-2 overflow-x-auto rounded-lg border border-border bg-card p-1">
-        {tabs.map((tab) => {
+        {visibleTabs.map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
           return (
@@ -57,7 +61,7 @@ export function ProfileSettingsTabs() {
       {activeTab === "profile" ? <ProfileTab /> : null}
       {activeTab === "security" ? <SecurityTab /> : null}
       {activeTab === "business" ? <BusinessTab /> : null}
-      {activeTab === "billing" ? <BillingTab /> : null}
+      {activeTab === "billing" && isOwnerPermissionState(permissions.data) ? <BillingTab /> : null}
     </div>
   );
 }

@@ -85,7 +85,7 @@ export function getCustomerApiErrorMessage(error: unknown, fallback = "Unable to
   if (!axios.isAxiosError(error)) return fallback;
   if (!error.response) return "Network error. Please check the gateway and try again.";
   const code = error.response.data?.code;
-  if (code === "PERMISSION_DENIED") return "You don't have permission to do this. Ask your account owner.";
+  if (code === "PERMISSION_DENIED") return "You do not have permission.";
   if (code === "TEAM_ACCESS_PAUSED") return "Team access is paused while this workspace is on the Free plan.";
   if (code === "TEAM_REQUIRES_PAID_PLAN") return "Team access is available on the Paid plan.";
   if (code === "OWNER_REQUIRED") return "Only the workspace owner can manage team access.";
@@ -93,7 +93,7 @@ export function getCustomerApiErrorMessage(error: unknown, fallback = "Unable to
   if (message) return message;
   if (error.response.status === 401) return "Your session has expired. Please log in again.";
   if (error.response.status === 402) return "Team access is available on the Paid plan.";
-  if (error.response.status === 403) return "You don't have permission to do this. Ask your account owner.";
+  if (error.response.status === 403) return "You do not have permission.";
   if (error.response.status === 422 || error.response.status === 400) return "Some fields need correction before this can be saved.";
   return fallback;
 }

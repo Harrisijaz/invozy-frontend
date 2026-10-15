@@ -6,7 +6,7 @@ import { openPaddleCheckout } from "@/src/lib/customer/paddle";
 import { subscriptionService } from "@/src/services/customer/subscription.service";
 import { subscriptionToUsage } from "@/src/lib/customer/normalize";
 
-export function useSubscription() {
+export function useSubscription(enabled = true) {
   const userId = getStoredUserInfo()?.userId ?? "anonymous";
 
   return useQuery({
@@ -18,6 +18,7 @@ export function useSubscription() {
     refetchOnMount: "always",
     refetchOnWindowFocus: "always",
     staleTime: 0,
+    enabled,
   });
 }
 

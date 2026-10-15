@@ -8,16 +8,21 @@ import { Card } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/form";
 import { useToast } from "@/components/common/toast";
 import { useCreateExpense } from "@/src/hooks/customer/useExpenses";
+import { useWorkspacePermissions } from "@/src/hooks/customer/usePermissions";
 import { amountToCents, centsToAmount } from "@/src/lib/customer/normalize";
 import { formatCurrency, formatDate } from "@/src/lib/customer/formatters";
 import { getCustomerApiErrorMessage } from "@/src/lib/customer/api";
+import { hasPermission } from "@/src/lib/customer/permissions";
 import { financialService } from "@/src/services/customer/financial.service";
 
 export default function ExpensesPage() {
   const toast = useToast();
+  const permissions = useWorkspacePermissions();
+  const canManageExpenses = hasPermission(permissions.data, "expenses.manage");
+  const canViewFinance = hasPermission(permissions.data, "income_dashboard.view");
   const createExpense = useCreateExpense();
-  const summary = useQuery({ queryKey: ["customer", "finance-summary"], queryFn: () => financialService.summary() });
-  const [adding, setAdding] = useState(true);
+  const summary = useQuery({ queryKey: ["customer", "finance-summary"], queryFn: () => financialService.summary(), enabled: canViewFinance });
+  const [adding, setAdding] = useState(canManageExpenses);
   const [form, setForm] = useState({ amount: "", category: "Software", expenseDate: "", note: "" });
 
   const save = async () => {
@@ -38,8 +43,8 @@ export default function ExpensesPage() {
 
   return (
     <div className="grid gap-6">
-      <PageHeader title="Expenses" description="Add expenses and review finance totals." actions={<Button className="w-full sm:w-auto" onClick={() => setAdding((value) => !value)}>{adding ? "Hide Form" : "Add Expense"}</Button>} />
-      {adding ? (
+      <PageHeader title="Expenses" description="Add expenses and review finance totals." actions={canManageExpenses ? <Button className="w-full sm:w-auto" onClick={() => setAdding((value) => !value)}>{adding ? "Hide Form" : "Add Expense"}</Button> : null} />
+      {canManageExpenses && adding ? (
         <Card className="grid gap-4 hover:border-primary/35 hover:shadow-md">
           <h2 className="font-semibold">Add Expense</h2>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -51,7 +56,7 @@ export default function ExpensesPage() {
           <div className="flex justify-end"><Button className="w-full sm:w-auto" onClick={save} isLoading={createExpense.isPending}>Save Expense</Button></div>
         </Card>
       ) : null}
-      <div className="grid gap-4 md:grid-cols-3">
+      {canViewFinance ? <div className="grid gap-4 md:grid-cols-3">
         <Card className="hover:-translate-y-1 hover:border-primary/35 hover:shadow-md">
           <p className="text-sm text-muted-foreground">Income</p>
           <p className="mt-2 text-2xl font-semibold">{summary.data ? formatCurrency(centsToAmount(summary.data.incomeCents)) : "--"}</p>
@@ -64,8 +69,8 @@ export default function ExpensesPage() {
           <p className="text-sm text-muted-foreground">Savings</p>
           <p className="mt-2 text-2xl font-semibold">{summary.data ? formatCurrency(centsToAmount(summary.data.savingsCents)) : "--"}</p>
         </Card>
-      </div>
-      {summary.data ? <Card className="hover:border-primary/35 hover:shadow-md"><p className="text-sm text-muted-foreground">Summary period</p><p className="mt-2 font-medium">{formatDate(summary.data.fromDate)} - {formatDate(summary.data.toDate)}</p></Card> : null}
+      </div> : null}
+      {canViewFinance && summary.data ? <Card className="hover:border-primary/35 hover:shadow-md"><p className="text-sm text-muted-foreground">Summary period</p><p className="mt-2 font-medium">{formatDate(summary.data.fromDate)} - {formatDate(summary.data.toDate)}</p></Card> : null}
     </div>
   );
 }

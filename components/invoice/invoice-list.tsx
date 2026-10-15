@@ -13,7 +13,9 @@ import { getPaymentLinkErrorMessage } from "@/src/lib/customer/api";
 import { formatCurrency, formatDate } from "@/src/lib/customer/formatters";
 import { normalizeLocalPaymentLinkUrl } from "@/src/lib/customer/payment-links";
 import { canDeleteInvoice, canEditInvoice, invoiceStatusLabels } from "@/src/lib/customer/status";
+import { hasPermission } from "@/src/lib/customer/permissions";
 import { useDeleteInvoice, useInvoicePaymentLink, useInvoices } from "@/src/hooks/customer/useInvoices";
+import { useWorkspacePermissions } from "@/src/hooks/customer/usePermissions";
 import { pdfService } from "@/src/services/customer/pdf.service";
 import type { Invoice, InvoiceStatus } from "@/src/types/customer";
 
@@ -24,6 +26,8 @@ export function InvoiceList() {
   const invoices = useInvoices({ status: status as InvoiceStatus | "ALL", clientName: search || undefined });
   const deleteInvoice = useDeleteInvoice();
   const paymentLink = useInvoicePaymentLink();
+  const permissions = useWorkspacePermissions();
+  const canManageInvoices = hasPermission(permissions.data, "invoices.manage");
   const toast = useToast();
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -62,7 +66,7 @@ export function InvoiceList() {
           <option value="ALL">All statuses</option>
           {Object.entries(invoiceStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </Select>
-        <Button asChild href="/app/invoices/new">Create Invoice</Button>
+        {canManageInvoices ? <Button asChild href="/app/invoices/new">Create Invoice</Button> : null}
       </div>
       <div className="mt-5 hidden overflow-x-auto md:block">
         <table className="w-full min-w-[760px] text-left text-sm">
@@ -89,16 +93,17 @@ export function InvoiceList() {
                 <td className="py-4 pl-3">
                   <div className="flex justify-end gap-1">
                     <Button asChild href={`/app/invoices/${invoice.id}`} variant="ghost" size="sm">View</Button>
-                    {canEditInvoice(invoice.status) ? <Button asChild href={`/app/invoices/${invoice.id}/edit`} variant="ghost" size="icon"><Edit3 className="h-4 w-4" /></Button> : null}
+                    {canManageInvoices && canEditInvoice(invoice.status) ? <Button asChild href={`/app/invoices/${invoice.id}/edit`} variant="ghost" size="icon"><Edit3 className="h-4 w-4" /></Button> : null}
                     <Button variant="ghost" size="icon" title="Download PDF" onClick={() => void pdfService.downloadInvoice(invoice.id)}><Download className="h-4 w-4" /></Button>
                     {(() => {
                       const invoicePaymentLink = generatedPaymentLinks[invoice.id] ?? invoice.activePaymentLink ?? null;
                       const usableInvoicePaymentLink = invoicePaymentLink ? normalizeLocalPaymentLinkUrl(invoicePaymentLink) : null;
+                      if (!canManageInvoices) return null;
                       if (invoice.status === "UNPAID" && !invoicePaymentLink) return <Button variant="ghost" size="sm" title="Generate Payment Link" isLoading={isGeneratingPaymentLink(invoice.id)} onClick={() => sendPaymentLink(invoice)}><Link2 className="h-4 w-4" />Pay Link</Button>;
                       if (invoice.status !== "PAID" && usableInvoicePaymentLink) return <Button variant="ghost" size="sm" title="Copy Payment Link" onClick={() => void copyPaymentLink(usableInvoicePaymentLink).catch(() => toast("Unable to copy payment link.", "error"))}><Copy className="h-4 w-4" />Copy Link</Button>;
                       return null;
                     })()}
-                    {canDeleteInvoice(invoice.status) ? <Button variant="ghost" size="icon" title="Delete" onClick={() => deleteInvoice.mutate(invoice.id)}><Trash2 className="h-4 w-4 text-error" /></Button> : null}
+                    {canManageInvoices && canDeleteInvoice(invoice.status) ? <Button variant="ghost" size="icon" title="Delete" onClick={() => deleteInvoice.mutate(invoice.id)}><Trash2 className="h-4 w-4 text-error" /></Button> : null}
                   </div>
                 </td>
               </tr>
@@ -129,8 +134,8 @@ export function InvoiceList() {
               </div>
               <p className="mt-3 text-sm text-muted-foreground">Due {formatDate(invoice.dueDate)}</p>
             </Link>
-            {invoice.status === "UNPAID" && !invoicePaymentLink ? <Button className="mt-4 w-full" variant="secondary" isLoading={isGeneratingPaymentLink(invoice.id)} onClick={() => sendPaymentLink(invoice)}><Link2 className="h-4 w-4" />Generate Payment Link</Button> : null}
-            {invoice.status !== "PAID" && usableInvoicePaymentLink ? <Button className="mt-4 w-full" variant="secondary" onClick={() => void copyPaymentLink(usableInvoicePaymentLink).catch(() => toast("Unable to copy payment link.", "error"))}><Copy className="h-4 w-4" />Copy Payment Link</Button> : null}
+            {canManageInvoices && invoice.status === "UNPAID" && !invoicePaymentLink ? <Button className="mt-4 w-full" variant="secondary" isLoading={isGeneratingPaymentLink(invoice.id)} onClick={() => sendPaymentLink(invoice)}><Link2 className="h-4 w-4" />Generate Payment Link</Button> : null}
+            {canManageInvoices && invoice.status !== "PAID" && usableInvoicePaymentLink ? <Button className="mt-4 w-full" variant="secondary" onClick={() => void copyPaymentLink(usableInvoicePaymentLink).catch(() => toast("Unable to copy payment link.", "error"))}><Copy className="h-4 w-4" />Copy Payment Link</Button> : null}
                 </>
               );
             })()}

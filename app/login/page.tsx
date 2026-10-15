@@ -13,5 +13,5 @@ export const metadata: Metadata = {
 };
 
 export default function LoginPage() {
-  return <AuthCard title="Welcome back" description="Manage invoices, expenses and your business finances from one place."><Suspense><LoginForm /></Suspense></AuthCard>;
+  return <AuthCard mode="login" title="Welcome back" description="Sign in to your InvoRights account."><Suspense><LoginForm /></Suspense></AuthCard>;
 }

@@ -9,17 +9,25 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { formatCurrency, formatDate } from "@/src/lib/customer/formatters";
 import { summaryToCards } from "@/src/lib/customer/normalize";
+import { hasAnyPermission, hasPermission, isOwnerPermissionState } from "@/src/lib/customer/permissions";
 import { useDashboard } from "@/src/hooks/customer/useDashboard";
+import { useWorkspacePermissions } from "@/src/hooks/customer/usePermissions";
 
 const actions = [
-  { label: "Create Invoice", href: "/app/invoices/new", icon: FilePlus2 },
-  { label: "Create Quotation", href: "/app/quotations/new", icon: ReceiptText },
-  { label: "Generate with AI", href: "/app/invoices/new?mode=ai", icon: Bot },
-  { label: "Add Expense", href: "/app/expenses", icon: Wallet },
+  { label: "Create Invoice", href: "/app/invoices/new", icon: FilePlus2, permission: "invoices.manage" },
+  { label: "Create Quotation", href: "/app/quotations/new", icon: ReceiptText, permission: "quotations.manage" },
+  { label: "Generate with AI", href: "/app/invoices/new?mode=ai", icon: Bot, permission: "invoices.manage" },
+  { label: "Add Expense", href: "/app/expenses", icon: Wallet, permission: "expenses.manage" },
 ] as const;
 
 export default function DashboardPage() {
+  const permissions = useWorkspacePermissions();
   const dashboard = useDashboard();
+  const permissionState = permissions.data;
+  const canViewInvoices = hasAnyPermission(permissionState, ["invoices.view", "invoices.manage"]);
+  const canViewQuotations = hasAnyPermission(permissionState, ["quotations.view", "quotations.manage"]);
+  const canViewFinance = hasPermission(permissionState, "income_dashboard.view");
+  const isOwner = isOwnerPermissionState(permissionState);
   if (dashboard.isLoading) return <Card>Loading dashboard...</Card>;
   if (dashboard.isError || !dashboard.data) return <Card>Unable to load dashboard from the gateway.</Card>;
 
@@ -27,18 +35,21 @@ export default function DashboardPage() {
   const finance = summaryToCards(summary);
   const income = finance.income || invoices.filter((item) => item.status === "PAID").reduce((sum, item) => sum + item.amount, 0);
   const expenses = finance.expenses;
-  const cards = [
+  const cards = canViewFinance ? [
     ["Total Income", income, TrendingUp, "text-success"],
     ["Total Expenses", expenses, TrendingDown, "text-error"],
     ["Savings", finance.savings || income - expenses, DollarSign, "text-primary"],
     ["Outstanding", invoices.filter((item) => item.status === "UNPAID" || item.status === "PAYMENT_PROCESSING").reduce((sum, item) => sum + item.amount, 0), Wallet, "text-warning"],
+  ] as const : [
+    ["Outstanding", invoices.filter((item) => item.status === "UNPAID" || item.status === "PAYMENT_PROCESSING").reduce((sum, item) => sum + item.amount, 0), Wallet, "text-warning"],
   ] as const;
+  const visibleActions = actions.filter((action) => hasPermission(permissionState, action.permission));
 
   return (
     <div className="grid gap-6">
       <PageHeader title={`Welcome back, ${user.name}`} description="A focused view of invoices, expenses, savings, and plan usage." />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {actions.map((action) => (
+        {visibleActions.map((action) => (
           <Button key={action.href} asChild href={action.href} variant="secondary" className="group min-h-14 justify-between px-4">
             <span className="inline-flex items-center gap-3">
               <span className="grid h-9 w-9 place-items-center rounded-md bg-primary/10 text-primary transition duration-200 group-hover:bg-primary group-hover:text-primary-foreground">
@@ -72,10 +83,10 @@ export default function DashboardPage() {
               <h2 className="text-base font-semibold">Recent Activity</h2>
               <p className="mt-1 text-sm text-muted-foreground">Latest invoices and quotations from your workspace.</p>
             </div>
-            <Link href="/app/invoices" className="hidden text-sm font-medium text-primary transition hover:-translate-y-0.5 sm:inline-block">View all</Link>
+            {canViewInvoices ? <Link href="/app/invoices" className="hidden text-sm font-medium text-primary transition hover:-translate-y-0.5 sm:inline-block">View all</Link> : null}
           </div>
           <div className="mt-4 grid gap-3">
-            {[...invoices.slice(0, 3), ...quotations.slice(0, 1)].map((item) => (
+            {[...(canViewInvoices ? invoices.slice(0, 3) : []), ...(canViewQuotations ? quotations.slice(0, 1) : [])].map((item) => (
               <Link key={item.id} href={item.number.startsWith("INV") ? `/app/invoices/${item.id}` : `/app/quotations/${item.id}`} className="grid gap-2 rounded-lg border border-border p-3 transition duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:bg-muted/60 sm:grid-cols-[1fr_auto] sm:items-center">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium">{item.number} - {item.client.name}</p>
@@ -89,7 +100,7 @@ export default function DashboardPage() {
             ))}
           </div>
         </Card>
-        <UsageCard usage={usage} paid={user.plan === "PAID"} />
+        {isOwner ? <UsageCard usage={usage} paid={user.plan === "PAID"} /> : null}
       </section>
     </div>
   );

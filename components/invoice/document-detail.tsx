@@ -11,7 +11,9 @@ import { formatCurrency, formatDate } from "@/src/lib/customer/formatters";
 import { normalizeLocalPaymentLinkUrl } from "@/src/lib/customer/payment-links";
 import { calculateDocumentTotals } from "@/src/lib/customer/totals";
 import { canDeleteInvoice, canEditInvoice, invoiceStatusLabels, quotationStatusLabels } from "@/src/lib/customer/status";
+import { hasPermission } from "@/src/lib/customer/permissions";
 import { useDeleteInvoice, useInvoice, useInvoicePaymentLink, useMarkInvoicePaid, usePublishInvoice } from "@/src/hooks/customer/useInvoices";
+import { useWorkspacePermissions } from "@/src/hooks/customer/usePermissions";
 import { useConvertQuotation, useQuotation } from "@/src/hooks/customer/useQuotations";
 import { useSettings } from "@/src/hooks/customer/useSettings";
 import { pdfService } from "@/src/services/customer/pdf.service";
@@ -26,6 +28,9 @@ export function DocumentDetail({ id, type }: { id: string; type: "invoice" | "qu
   const publishInvoice = usePublishInvoice();
   const paymentLink = useInvoicePaymentLink();
   const convertQuotation = useConvertQuotation();
+  const permissions = useWorkspacePermissions();
+  const canManageInvoices = hasPermission(permissions.data, "invoices.manage");
+  const canManageQuotations = hasPermission(permissions.data, "quotations.manage");
   const toast = useToast();
   const query = type === "invoice" ? invoice : quotation;
   const doc = query.data;
@@ -40,8 +45,8 @@ export function DocumentDetail({ id, type }: { id: string; type: "invoice" | "qu
     return <Card>Document not found.</Card>;
   }
   const totals = calculateDocumentTotals(doc.items);
-  const editable = type === "invoice" && canEditInvoice(doc.status as never);
-  const deletable = type === "invoice" && canDeleteInvoice(doc.status as never);
+  const editable = type === "invoice" && canManageInvoices && canEditInvoice(doc.status as never);
+  const deletable = type === "invoice" && canManageInvoices && canDeleteInvoice(doc.status as never);
   const statusLabel = type === "invoice" ? invoiceStatusLabels[doc.status as keyof typeof invoiceStatusLabels] : quotationStatusLabels[doc.status as keyof typeof quotationStatusLabels];
   const invoicePaymentLink = type === "invoice" ? generatedPaymentLink ?? doc.activePaymentLink ?? null : null;
   const usableInvoicePaymentLink = invoicePaymentLink ? normalizeLocalPaymentLinkUrl(invoicePaymentLink) : null;
@@ -110,14 +115,14 @@ export function DocumentDetail({ id, type }: { id: string; type: "invoice" | "qu
           <div className="mt-4 grid gap-2">
             {editable ? <Button asChild href={`/app/invoices/${doc.id}/edit`} variant="secondary"><Pencil className="h-4 w-4" />Edit</Button> : type === "invoice" ? <p className="rounded-lg bg-muted p-3 text-sm text-muted-foreground">This invoice cannot be edited in its current status.</p> : null}
             <Button variant="secondary" onClick={() => void (type === "invoice" ? pdfService.downloadInvoice(doc.id) : pdfService.downloadQuotation(doc.id))}><Download className="h-4 w-4" />Download PDF</Button>
-            {type === "invoice" && doc.status === "UNPAID" && !invoicePaymentLink ? <Button variant="secondary" onClick={sendPaymentLink} isLoading={paymentLink.isPending}><Link2 className="h-4 w-4" />Generate Payment Link</Button> : null}
-            {type === "invoice" && usableInvoicePaymentLink && doc.status !== "PAID" ? <Button variant="secondary" onClick={() => void copyPaymentLink(usableInvoicePaymentLink).catch(() => toast("Unable to copy payment link.", "error"))}><Copy className="h-4 w-4" />Copy Payment Link</Button> : null}
-            {type === "invoice" && usableInvoicePaymentLink && doc.status !== "PAID" ? <Button variant="secondary" onClick={() => openPaymentLink(usableInvoicePaymentLink)}><ExternalLink className="h-4 w-4" />Open Payment Link</Button> : null}
-            {type === "invoice" && usableInvoicePaymentLink && doc.status !== "PAID" ? <Button variant="secondary" onClick={() => sharePaymentLinkOnWhatsApp(usableInvoicePaymentLink)}><MessageCircle className="h-4 w-4" />Share WhatsApp</Button> : null}
-            {type === "invoice" && usableInvoicePaymentLink && doc.status !== "PAID" ? <Button variant="secondary" onClick={() => sharePaymentLinkByEmail(usableInvoicePaymentLink)}><Mail className="h-4 w-4" />Share Email</Button> : null}
-            {type === "quotation" ? <Button variant="secondary" onClick={() => convertQuotation.mutate(doc.id)}>Convert to Invoice</Button> : null}
-            {type === "invoice" && doc.status === "DRAFT" ? <Button variant="secondary" onClick={() => publishInvoice.mutate(doc.id)}>Publish Invoice</Button> : null}
-            {type === "invoice" && doc.status !== "PAID" ? <Button variant="secondary" onClick={() => markPaid.mutate(doc.id)}>Mark Paid</Button> : null}
+            {canManageInvoices && type === "invoice" && doc.status === "UNPAID" && !invoicePaymentLink ? <Button variant="secondary" onClick={sendPaymentLink} isLoading={paymentLink.isPending}><Link2 className="h-4 w-4" />Generate Payment Link</Button> : null}
+            {canManageInvoices && type === "invoice" && usableInvoicePaymentLink && doc.status !== "PAID" ? <Button variant="secondary" onClick={() => void copyPaymentLink(usableInvoicePaymentLink).catch(() => toast("Unable to copy payment link.", "error"))}><Copy className="h-4 w-4" />Copy Payment Link</Button> : null}
+            {canManageInvoices && type === "invoice" && usableInvoicePaymentLink && doc.status !== "PAID" ? <Button variant="secondary" onClick={() => openPaymentLink(usableInvoicePaymentLink)}><ExternalLink className="h-4 w-4" />Open Payment Link</Button> : null}
+            {canManageInvoices && type === "invoice" && usableInvoicePaymentLink && doc.status !== "PAID" ? <Button variant="secondary" onClick={() => sharePaymentLinkOnWhatsApp(usableInvoicePaymentLink)}><MessageCircle className="h-4 w-4" />Share WhatsApp</Button> : null}
+            {canManageInvoices && type === "invoice" && usableInvoicePaymentLink && doc.status !== "PAID" ? <Button variant="secondary" onClick={() => sharePaymentLinkByEmail(usableInvoicePaymentLink)}><Mail className="h-4 w-4" />Share Email</Button> : null}
+            {canManageQuotations && type === "quotation" ? <Button variant="secondary" onClick={() => convertQuotation.mutate(doc.id)}>Convert to Invoice</Button> : null}
+            {canManageInvoices && type === "invoice" && doc.status === "DRAFT" ? <Button variant="secondary" onClick={() => publishInvoice.mutate(doc.id)}>Publish Invoice</Button> : null}
+            {canManageInvoices && type === "invoice" && doc.status !== "PAID" ? <Button variant="secondary" onClick={() => markPaid.mutate(doc.id)}>Mark Paid</Button> : null}
             {deletable && type === "invoice" ? <Button variant="danger" onClick={() => deleteInvoice.mutate(doc.id)}><Trash2 className="h-4 w-4" />Delete</Button> : null}
           </div>
         </Card>
